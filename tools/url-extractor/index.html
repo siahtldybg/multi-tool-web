@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🔗 URL Extractor - Extract Unique URLs</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      padding: 1rem;
+      max-width: 1400px;
+      margin: auto;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #1e293b;
+    }
+    
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    
+    h1 {
+      color: #0f172a;
+      margin-bottom: 0.5rem;
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .description {
+      color: #64748b;
+      font-size: 1.1rem;
+      margin-bottom: 2rem;
+    }
+    
+    .input-section {
+      margin-bottom: 2rem;
+    }
+    
+    .input-tabs {
+      display: flex;
+      margin-bottom: 1rem;
+      border-radius: 12px;
+      background: #f1f5f9;
+      padding: 4px;
+    }
+    
+    .tab-button {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 8px;
+      font-weight: 500;
+      transition: all 0.2s;
+      color: #64748b;
+    }
+    
+    .tab-button.active {
+      background: white;
+      color: #3b82f6;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .tab-content {
+      display: none;
+    }
+    
+    .tab-content.active {
+      display: block;
+    }
+    
+    textarea {
+      width: 100%;
+      min-height: 300px;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 14px;
+      padding: 1.5rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      resize: vertical;
+      transition: all 0.2s;
+      background: #fafafa;
+    }
+    
+    textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+      background: white;
+    }
+    
+    .file-input {
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+      width: 100%;
+    }
+    
+    .file-input input[type=file] {
+      position: absolute;
+      left: -9999px;
+    }
+    
+    .file-input label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #64748b;
+      font-size: 1.1rem;
+    }
+    
+    .file-input:hover label {
+      border-color: #3b82f6;
+      background: #eff6ff;
+      color: #3b82f6;
+    }
+    
+    .file-input.dragover label {
+      border-color: #3b82f6;
+      background: #eff6ff;
+      color: #3b82f6;
+    }
+    
+    .url-input {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    
+    .url-input input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+    
+    .url-input input:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+    
+    .url-input button {
+      padding: 0.75rem 1.5rem;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+    
+    .url-input button:hover {
+      background: #2563eb;
+    }
+    
+    .added-urls {
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem;
+      background: #f8fafc;
+      margin-top: 1rem;
+    }
+    
+    .added-url {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.25rem 0;
+      font-family: monospace;
+      font-size: 0.9rem;
+    }
+    
+    .remove-url {
+      color: #ef4444;
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+    
+    .remove-url:hover {
+      background: #fee2e2;
+    }
+    
+    .control-buttons {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+    
+    .btn {
+      padding: 0.875rem 2rem;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: white;
+      box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.3);
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px 0 rgba(59, 130, 246, 0.4);
+    }
+    
+    .btn-secondary {
+      background: #6b7280;
+      color: white;
+    }
+    
+    .btn-secondary:hover {
+      background: #4b5563;
+      transform: translateY(-1px);
+    }
+    
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+    }
+    
+    .btn-success:hover {
+      transform: translateY(-1px);
+    }
+    
+    .results-section {
+      margin-top: 2rem;
+    }
+    
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    
+    .results-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    
+    .stats {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    
+    .stat-item {
+      background: #f1f5f9;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #475569;
+    }
+    
+    .results-output {
+      position: relative;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1.5rem;
+      min-height: 200px;
+      max-height: 500px;
+      overflow-y: auto;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      color: #1e293b;
+    }
+    
+    .results-output.empty {
+      color: #94a3b8;
+      font-style: italic;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .copy-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      padding: 0.5rem 1rem;
+      background: rgba(59, 130, 246, 0.9);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    
+    .results-output:hover .copy-btn {
+      opacity: 1;
+    }
+    
+    .copy-btn:hover {
+      background: rgba(37, 99, 235, 0.9);
+    }
+    
+    .url-item {
+      padding: 0.25rem 0;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.5);
+    }
+    
+    .url-item:last-child {
+      border-bottom: none;
+    }
+    
+    .url-item:hover {
+      background: rgba(59, 130, 246, 0.05);
+      margin: 0 -0.5rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+    }
+    
+    @media (max-width: 768px) {
+      body {
+        padding: 0.5rem;
+      }
+      
+      .container {
+        padding: 1rem;
+      }
+      
+      h1 {
+        font-size: 2rem;
+      }
+      
+      .control-buttons {
+        flex-direction: column;
+      }
+      
+      .btn {
+        justify-content: center;
+      }
+      
+      .results-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔗 URL Extractor</h1>
+      <p class="description">Extract unique URLs from text, HTML, or files</p>
+    </div>
+
+    <div class="input-section">
+      <div class="input-tabs">
+        <button class="tab-button active" onclick="switchTab('text')">📝 Text Input</button>
+        <button class="tab-button" onclick="switchTab('file')">📁 File Upload</button>
+        <button class="tab-button" onclick="switchTab('manual')">✏️ Manual URLs</button>
+      </div>
+
+      <div id="text-tab" class="tab-content active">
+        <textarea id="textInput" placeholder="Paste your text, HTML, or any content here...&#10;&#10;Examples:&#10;- Visit https://example.com for more info&#10;- Check out www.google.com&#10;- Go to subdomain.example.org/path&#10;- <a href='https://github.com'>GitHub</a>"></textarea>
+      </div>
+
+      <div id="file-tab" class="tab-content">
+        <div class="file-input" id="fileInput">
+          <input type="file" id="fileUpload" accept=".txt,.html,.htm,.md,.json,.xml,.csv" multiple>
+          <label for="fileUpload">
+            📁 Click to select files or drag & drop here<br>
+            <small>Supports: TXT, HTML, MD, JSON, XML, CSV</small>
+          </label>
+        </div>
+        <div id="fileList"></div>
+      </div>
+
+      <div id="manual-tab" class="tab-content">
+        <div class="url-input">
+          <input type="text" id="manualUrl" placeholder="Enter URL manually (e.g., https://example.com)">
+          <button onclick="addManualUrl()">Add URL</button>
+        </div>
+        <div id="addedUrls" class="added-urls" style="display: none;"></div>
+      </div>
+    </div>
+
+    <div class="control-buttons">
+      <button class="btn btn-primary" onclick="extractUrls()">
+        🔍 Extract URLs
+      </button>
+      <button class="btn btn-secondary" onclick="clearAll()">
+        🗑️ Clear All
+      </button>
+      <button class="btn btn-success" onclick="copyResults()" id="copyBtn" style="display: none;">
+        📋 Copy Results
+      </button>
+    </div>
+
+    <div class="results-section">
+      <div class="results-header">
+        <div class="results-title">🎯 Extracted URLs</div>
+        <div class="stats">
+          <div class="stat-item" id="totalCount">Total: 0</div>
+          <div class="stat-item" id="uniqueCount">Unique: 0</div>
+          <div class="stat-item" id="duplicateCount">Duplicates: 0</div>
+        </div>
+      </div>
+      <div class="results-output empty" id="results">
+        Click "Extract URLs" to see results here...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let manualUrls = [];
+    let allExtractedUrls = [];
+
+    function switchTab(tabName) {
+      // Hide all tabs
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.classList.remove('active');
+      });
+
+      // Show selected tab
+      document.getElementById(tabName + '-tab').classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    function normalizeUrl(url) {
+      try {
+        // Remove protocol for comparison
+        let normalized = url.replace(/^https?:\/\//, '').replace(/^www\./, '');
+        // Remove trailing slash
+        normalized = normalized.replace(/\/$/, '');
+        return normalized.toLowerCase();
+      } catch (e) {
+        return url.toLowerCase();
+      }
+    }
+
+    function extractUniqueUrls(text) {
+      // Enhanced regex to catch various URL formats
+      const urlPattern = /\b(?:https?:\/\/)?(?:www\.)?[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}(?:\/[^\s\'"<>\[\]{}|\\^`]*)?/gi;
+      
+      const rawUrls = text.match(urlPattern) || [];
+      const normalized = new Set();
+      const finalUrls = [];
+      let duplicateCount = 0;
+
+      for (let url of rawUrls) {
+        // Clean up URL
+        url = url.replace(/[.,;:!?]+$/, ''); // Remove trailing punctuation
+        url = url.replace(/\)+$/, ''); // Remove trailing parentheses
+        
+        const norm = normalizeUrl(url);
+        if (!normalized.has(norm)) {
+          normalized.add(norm);
+          // Add protocol if missing
+          if (!url.match(/^https?:\/\//)) {
+            url = 'https://' + url;
+          }
+          finalUrls.push(url);
+        } else {
+          duplicateCount++;
+        }
+      }
+
+      return {
+        urls: finalUrls.sort(),
+        total: rawUrls.length,
+        unique: finalUrls.length,
+        duplicates: duplicateCount
+      };
+    }
+
+    function addManualUrl() {
+      const input = document.getElementById('manualUrl');
+      const url = input.value.trim();
+      
+      if (url) {
+        let processedUrl = url;
+        if (!url.match(/^https?:\/\//)) {
+          processedUrl = 'https://' + url;
+        }
+        
+        manualUrls.push(processedUrl);
+        input.value = '';
+        updateManualUrlsList();
+      }
+    }
+
+    function updateManualUrlsList() {
+      const container = document.getElementById('addedUrls');
+      if (manualUrls.length === 0) {
+        container.style.display = 'none';
+        return;
+      }
+
+      container.style.display = 'block';
+      container.innerHTML = manualUrls.map((url, index) => `
+        <div class="added-url">
+          <span>${url}</span>
+          <span class="remove-url" onclick="removeManualUrl(${index})">✕</span>
+        </div>
+      `).join('');
+    }
+
+    function removeManualUrl(index) {
+      manualUrls.splice(index, 1);
+      updateManualUrlsList();
+    }
+
+    function extractUrls() {
+      let text = '';
+      const activeTab = document.querySelector('.tab-content.active').id;
+
+      if (activeTab === 'text-tab') {
+        text = document.getElementById('textInput').value;
+      } else if (activeTab === 'file-tab') {
+        text = document.getElementById('textInput').value; // Files are loaded into textInput
+      } else if (activeTab === 'manual-tab') {
+        text = manualUrls.join('\n');
+      }
+
+      if (!text.trim() && manualUrls.length === 0) {
+        showResults({ urls: [], total: 0, unique: 0, duplicates: 0 });
+        return;
+      }
+
+      const result = extractUniqueUrls(text);
+      allExtractedUrls = result.urls;
+      showResults(result);
+    }
+
+    function showResults(result) {
+      const resultsDiv = document.getElementById('results');
+      const copyBtn = document.getElementById('copyBtn');
+
+      // Update stats
+      document.getElementById('totalCount').textContent = `Total: ${result.total}`;
+      document.getElementById('uniqueCount').textContent = `Unique: ${result.unique}`;
+      document.getElementById('duplicateCount').textContent = `Duplicates: ${result.duplicates}`;
+
+      if (result.urls.length === 0) {
+        resultsDiv.className = 'results-output empty';
+        resultsDiv.innerHTML = 'No URLs found in the input text';
+        copyBtn.style.display = 'none';
+      } else {
+        resultsDiv.className = 'results-output';
+        resultsDiv.innerHTML = `<button class="copy-btn" onclick="copyResults()">📋 Copy</button>` +
+          result.urls.map(url => `<div class="url-item">${url}</div>`).join('');
+        copyBtn.style.display = 'block';
+      }
+    }
+
+    async function copyResults() {
+      if (allExtractedUrls.length === 0) return;
+
+      const text = allExtractedUrls.join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        const btn = document.querySelector('.copy-btn') || document.getElementById('copyBtn');
+        const originalText = btn.textContent;
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => {
+          btn.textContent = originalText;
+        }, 2000);
+      } catch (err) {
+        console.error('Failed to copy:', err);
+      }
+    }
+
+    function clearAll() {
+      document.getElementById('textInput').value = '';
+      manualUrls = [];
+      allExtractedUrls = [];
+      updateManualUrlsList();
+      document.getElementById('results').className = 'results-output empty';
+      document.getElementById('results').innerHTML = 'Click "Extract URLs" to see results here...';
+      document.getElementById('copyBtn').style.display = 'none';
+      
+      // Reset stats
+      document.getElementById('totalCount').textContent = 'Total: 0';
+      document.getElementById('uniqueCount').textContent = 'Unique: 0'; 
+      document.getElementById('duplicateCount').textContent = 'Duplicates: 0';
+
+      // Clear file input
+      document.getElementById('fileUpload').value = '';
+      document.getElementById('fileList').innerHTML = '';
+    }
+
+    // File handling
+    const fileInput = document.getElementById('fileInput');
+    const fileUpload = document.getElementById('fileUpload');
+
+    fileUpload.addEventListener('change', handleFiles);
+
+    fileInput.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      fileInput.classList.add('dragover');
+    });
+
+    fileInput.addEventListener('dragleave', () => {
+      fileInput.classList.remove('dragover');
+    });
+
+    fileInput.addEventListener('drop', (e) => {
+      e.preventDefault();
+      fileInput.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      handleFiles({ target: { files } });
+    });
+
+    function handleFiles(event) {
+      const files = Array.from(event.target.files);
+      let allText = '';
+      let filesProcessed = 0;
+
+      if (files.length === 0) return;
+
+      const fileList = document.getElementById('fileList');
+      fileList.innerHTML = `<p>Processing ${files.length} file(s)...</p>`;
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          allText += e.target.result + '\n\n';
+          filesProcessed++;
+          
+          if (filesProcessed === files.length) {
+            document.getElementById('textInput').value = allText;
+            fileList.innerHTML = `
+              <p style="color: #10b981; font-weight: 500;">
+                ✅ Successfully loaded ${files.length} file(s): ${files.map(f => f.name).join(', ')}
+              </p>
+            `;
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // Allow manual URL input with Enter key
+    document.getElementById('manualUrl').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        addManualUrl();
+      }
+    });
+
+    // Auto-resize textarea
+    document.getElementById('textInput').addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.max(300, this.scrollHeight) + 'px';
+    });
+  </script>
+</body>
+</html>

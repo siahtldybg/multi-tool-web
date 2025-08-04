@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🎯 Convert Target JSON to URLs</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      padding: 2rem;
+      max-width: 1200px;
+      margin: auto;
+      background: #f8fafc;
+      color: #1e293b;
+    }
+    .container {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    h2 {
+      color: #0f172a;
+      margin-bottom: 0.5rem;
+    }
+    .description {
+      color: #64748b;
+      margin-bottom: 2rem;
+    }
+    textarea {
+      width: 100%;
+      min-height: 200px;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 13px;
+      margin-bottom: 1rem;
+      padding: 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      resize: vertical;
+      transition: border-color 0.2s;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    .button-group {
+      margin-bottom: 2rem;
+    }
+    button {
+      padding: 0.75rem 1.5rem;
+      margin-right: 1rem;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: #3b82f6;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #2563eb;
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: #6b7280;
+      color: white;
+    }
+    .btn-secondary:hover {
+      background: #4b5563;
+    }
+    .output-section {
+      margin-bottom: 2rem;
+    }
+    .label {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .include-label {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .exclude-label {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .stats {
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 0.85rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      margin-left: 1rem;
+    }
+    pre {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      padding: 1.5rem;
+      white-space: pre-wrap;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      border-radius: 8px;
+      max-height: 400px;
+      overflow-y: auto;
+      color: #1e293b;
+    }
+    .empty {
+      color: #94a3b8;
+      font-style: italic;
+    }
+    .error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+      background: #64748b;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .output-container {
+      position: relative;
+    }
+    .output-container:hover .copy-btn {
+      opacity: 1;
+    }
+    .copy-btn:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🎯 Convert Target JSON to Scope URLs</h2>
+    <p class="description">Paste your JSON input (Synack/Burp Suite format) to convert to properly formatted scope URLs</p>
+    
+    <textarea id="jsonInput" placeholder='Paste your target JSON here, e.g.:
+{
+  "target": {
+    "scope": {
+      "include": [
+        {
+          "enabled": true,
+          "host": "^example\\.com$",
+          "file": "^/api/.*",
+          "protocol": "https"
+        }
+      ],
+      "exclude": []
+    }
+  }
+}'></textarea>
+    
+    <div class="button-group">
+      <button class="btn-primary" onclick="convert()">🔄 Convert</button>
+      <button class="btn-secondary" onclick="clearAll()">🗑️ Clear All</button>
+    </div>
+    
+    <div class="output-section">
+      <div class="label include-label">✅ In Scope URLs</div>
+      <span id="includeStats" class="stats"></span>
+      <div class="output-container">
+        <pre id="includeOutput" class="empty">(paste JSON and click Convert)</pre>
+        <button class="copy-btn" onclick="copyToClipboard('includeOutput')">📋 Copy</button>
+      </div>
+    </div>
+    
+    <div class="output-section">
+      <div class="label exclude-label">❌ Out of Scope URLs</div>
+      <span id="excludeStats" class="stats"></span>
+      <div class="output-container">
+        <pre id="excludeOutput" class="empty">(paste JSON and click Convert)</pre>
+        <button class="copy-btn" onclick="copyToClipboard('excludeOutput')">📋 Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function sanitizeRegexPattern(pattern) {
+      if (!pattern) return '';
+      
+      // Remove regex anchors
+      let sanitized = pattern.replace(/^\^|\$$/g, '');
+      
+      // Handle common regex patterns
+      sanitized = sanitized
+        .replace(/\\\./g, '.')           // unescape dots
+        .replace(/\\\*/g, '*')           // unescape asterisks  
+        .replace(/\\\?/g, '?')           // unescape question marks
+        .replace(/\\\+/g, '+')           // unescape plus signs
+        .replace(/\\\|/g, '|')           // unescape pipes
+        .replace(/\\\(/g, '(')           // unescape parentheses
+        .replace(/\\\)/g, ')')           // unescape parentheses
+        .replace(/\\\[/g, '[')           // unescape brackets
+        .replace(/\\\]/g, ']')           // unescape brackets
+        .replace(/\\\{/g, '{')           // unescape braces
+        .replace(/\\\}/g, '}')           // unescape braces
+        .replace(/\(\.\*\)/g, '*')       // replace (.*) with *
+        .replace(/\.\*/g, '*')           // replace .* with *
+        .replace(/\.\+/g, '*')           // replace .+ with *
+        .replace(/\[\^\/\]\*/g, '*')     // replace [^/]* with *
+        .replace(/\[\^\/\]\+/g, '*')     // replace [^/]+ with *
+        .replace(/\[\.\*\]/g, '*')       // replace [.*] with *
+        
+      return sanitized;
+    }
+
+    function formatScopeUrl(entry) {
+      if (!entry || !entry.enabled) return null;
+      
+      const protocol = entry.protocol || 'any';
+      const host = sanitizeRegexPattern(entry.host || '*');
+      let file = sanitizeRegexPattern(entry.file || '');
+      
+      // Handle file patterns
+      if (!file || file === '' || file === '/') {
+        file = '*';
+      } else if (!file.startsWith('/')) {
+        file = '/' + file;
+      }
+      
+      // Handle special cases for wildcard patterns
+      if (file.endsWith('/.*') || file.endsWith('/*')) {
+        file = file.replace(/\/\.\*$|\/\*$/, '/*');
+      }
+      
+      return `${protocol}://${host}${file}`;
+    }
+
+    function convert() {
+      const input = document.getElementById('jsonInput').value.trim();
+      const includeOutput = document.getElementById('includeOutput');
+      const excludeOutput = document.getElementById('excludeOutput');
+      const includeStats = document.getElementById('includeStats');
+      const excludeStats = document.getElementById('excludeStats');
+      
+      // Reset outputs
+      includeOutput.className = '';
+      excludeOutput.className = '';
+      
+      if (!input) {
+        includeOutput.textContent = '⚠️ Please paste your JSON input';
+        excludeOutput.textContent = '';
+        includeOutput.className = 'empty';
+        includeStats.textContent = '';
+        excludeStats.textContent = '';
+        return;
+      }
+      
+      try {
+        const data = JSON.parse(input);
+        
+        // Handle different JSON structures
+        let includes = [];
+        let excludes = [];
+        
+        if (data.target && data.target.scope) {
+          includes = data.target.scope.include || [];
+          excludes = data.target.scope.exclude || [];
+        } else if (data.scope) {
+          includes = data.scope.include || [];
+          excludes = data.scope.exclude || [];
+        } else if (Array.isArray(data.include)) {
+          includes = data.include || [];
+          excludes = data.exclude || [];
+        } else if (Array.isArray(data)) {
+          // Handle array of scope entries
+          includes = data.filter(item => item.action === 'include' || !item.action);
+          excludes = data.filter(item => item.action === 'exclude');
+        }
+        
+        // Process includes
+        const includeUrls = includes
+          .map(formatScopeUrl)
+          .filter(url => url !== null);
+          
+        // Process excludes  
+        const excludeUrls = excludes
+          .map(formatScopeUrl)
+          .filter(url => url !== null);
+        
+        // Update outputs
+        if (includeUrls.length > 0) {
+          includeOutput.textContent = includeUrls.join('\n');
+          includeStats.textContent = `${includeUrls.length} entries`;
+        } else {
+          includeOutput.textContent = '(no enabled include entries found)';
+          includeOutput.className = 'empty';
+          includeStats.textContent = '0 entries';
+        }
+        
+        if (excludeUrls.length > 0) {
+          excludeOutput.textContent = excludeUrls.join('\n');
+          excludeStats.textContent = `${excludeUrls.length} entries`;
+        } else {
+          excludeOutput.textContent = '(no enabled exclude entries found)';
+          excludeOutput.className = 'empty';
+          excludeStats.textContent = '0 entries';
+        }
+        
+      } catch (e) {
+        includeOutput.textContent = '❌ Error parsing JSON:\n\n' + e.message + '\n\nPlease check your JSON format.';
+        excludeOutput.textContent = '';
+        includeOutput.className = 'error';
+        includeStats.textContent = 'Error';
+        excludeStats.textContent = '';
+      }
+    }
+    
+    function clearAll() {
+      document.getElementById('jsonInput').value = '';
+      document.getElementById('includeOutput').textContent = '(paste JSON and click Convert)';
+      document.getElementById('excludeOutput').textContent = '(paste JSON and click Convert)';
+      document.getElementById('includeOutput').className = 'empty';
+      document.getElementById('excludeOutput').className = 'empty';
+      document.getElementById('includeStats').textContent = '';
+      document.getElementById('excludeStats').textContent = '';
+    }
+    
+    async function copyToClipboard(elementId) {
+      const element = document.getElementById(elementId);
+      const text = element.textContent;
+      
+      if (text && !text.includes('(') && !text.includes('❌')) {
+        try {
+          await navigator.clipboard.writeText(text);
+          const btn = element.parentNode.querySelector('.copy-btn');
+          const originalText = btn.textContent;
+          btn.textContent = '✅ Copied!';
+          setTimeout(() => {
+            btn.textContent = originalText;
+          }, 2000);
+        } catch (err) {
+          console.error('Failed to copy: ', err);
+        }
+      }
+    }
+    
+    // Auto-resize textarea
+    document.getElementById('jsonInput').addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.max(200, this.scrollHeight) + 'px';
+    });
+  </script>
+</body>
+</html>
