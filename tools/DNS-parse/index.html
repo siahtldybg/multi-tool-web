@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DNS → Hosts Mapper</title>
+<style>
+  :root{
+    --bg-primary:#0a0e27;
+    --bg-secondary:#0f1419;
+    --bg-card:#141922;
+    --text-primary:#e8f0f7;
+    --text-muted:#8b95a5;
+    --accent:#6dd5a7;
+    --accent-hover:#5bc694;
+    --border:#1f2937;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:linear-gradient(135deg,var(--bg-primary) 0%,var(--bg-secondary) 100%);
+    color:var(--text-primary);
+    line-height:1.6;
+    min-height:100vh;
+  }
+  .container{
+    max-width:1200px;
+    margin:0 auto;
+    padding:32px 24px;
+  }
+  header{
+    margin-bottom:32px;
+    text-align:center;
+  }
+  h1{
+    font-size:2.5rem;
+    font-weight:700;
+    color:var(--accent);
+    margin-bottom:8px;
+    letter-spacing:-0.02em;
+  }
+  .subtitle{
+    color:var(--text-muted);
+    font-size:1.05rem;
+    max-width:720px;
+    margin:0 auto;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+    margin-bottom:24px;
+  }
+  @media(max-width:968px){
+    .grid{grid-template-columns:1fr}
+  }
+  .card{
+    background:var(--bg-card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:24px;
+    box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  }
+  .card-header{
+    font-size:0.9rem;
+    font-weight:600;
+    color:var(--text-muted);
+    margin-bottom:12px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+  }
+  textarea{
+    width:100%;
+    min-height:220px;
+    background:var(--bg-secondary);
+    color:var(--text-primary);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:14px;
+    font-family:'Fira Code','Courier New',monospace;
+    font-size:13px;
+    resize:vertical;
+    transition:border-color 0.2s;
+  }
+  textarea:focus{
+    outline:none;
+    border-color:var(--accent);
+  }
+  textarea::placeholder{
+    color:var(--text-muted);
+    opacity:0.6;
+  }
+  .controls{
+    margin-top:16px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    align-items:center;
+  }
+  .btn{
+    background:var(--accent);
+    color:var(--bg-primary);
+    border:none;
+    padding:10px 18px;
+    border-radius:8px;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    transition:all 0.2s;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .btn:hover{
+    background:var(--accent-hover);
+    transform:translateY(-1px);
+  }
+  .btn:active{
+    transform:translateY(0);
+  }
+  .btn-secondary{
+    background:var(--bg-secondary);
+    color:var(--text-primary);
+    border:1px solid var(--border);
+  }
+  .btn-secondary:hover{
+    background:var(--border);
+    border-color:var(--text-muted);
+  }
+  input[type="file"]{
+    display:none;
+  }
+  .file-label{
+    background:var(--bg-secondary);
+    color:var(--text-primary);
+    border:1px solid var(--border);
+    padding:10px 18px;
+    border-radius:8px;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    transition:all 0.2s;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .file-label:hover{
+    background:var(--border);
+    border-color:var(--text-muted);
+  }
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin:16px 0;
+    padding:16px;
+    background:var(--bg-secondary);
+    border-radius:8px;
+    border:1px solid var(--border);
+  }
+  .option-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .checkbox{
+    width:18px;
+    height:18px;
+    cursor:pointer;
+    accent-color:var(--accent);
+  }
+  .option-label{
+    font-size:14px;
+    color:var(--text-primary);
+    cursor:pointer;
+    user-select:none;
+  }
+  select{
+    background:var(--bg-secondary);
+    color:var(--text-primary);
+    border:1px solid var(--border);
+    padding:8px 12px;
+    border-radius:6px;
+    font-size:14px;
+    cursor:pointer;
+    min-width:220px;
+  }
+  select:focus{
+    outline:none;
+    border-color:var(--accent);
+  }
+  .select-group{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .select-label{
+    font-size:14px;
+    color:var(--text-muted);
+    font-weight:500;
+  }
+  .output-area{
+    background:var(--bg-secondary);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:16px;
+    font-family:'Fira Code','Courier New',monospace;
+    font-size:13px;
+    white-space:pre-wrap;
+    word-break:break-word;
+    max-height:480px;
+    overflow:auto;
+    color:#7ed39c;
+    line-height:1.5;
+  }
+  .output-area::-webkit-scrollbar{
+    width:8px;
+    height:8px;
+  }
+  .output-area::-webkit-scrollbar-track{
+    background:var(--bg-primary);
+    border-radius:4px;
+  }
+  .output-area::-webkit-scrollbar-thumb{
+    background:var(--border);
+    border-radius:4px;
+  }
+  .output-area::-webkit-scrollbar-thumb:hover{
+    background:var(--text-muted);
+  }
+  .stats{
+    margin-top:16px;
+    padding:12px 16px;
+    background:var(--bg-secondary);
+    border:1px solid var(--border);
+    border-radius:8px;
+    font-size:13px;
+    color:var(--text-muted);
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+  .stat-item{
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .stat-value{
+    color:var(--accent);
+    font-weight:700;
+    font-size:15px;
+  }
+  .actions{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:16px;
+  }
+  footer{
+    margin-top:32px;
+    padding-top:24px;
+    border-top:1px solid var(--border);
+    text-align:center;
+    color:var(--text-muted);
+    font-size:13px;
+  }
+  code{
+    background:var(--bg-secondary);
+    padding:2px 6px;
+    border-radius:4px;
+    font-family:'Fira Code','Courier New',monospace;
+    color:var(--accent);
+  }
+  .empty-state{
+    color:var(--text-muted);
+    font-style:italic;
+    text-align:center;
+    padding:40px 20px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>DNS → Hosts Mapper</h1>
+    <p class="subtitle">
+      Công cụ thông minh chuyển đổi DNS logs thành hosts file chuẩn. 
+      Hỗ trợ nhiều định dạng input, output luôn theo chuẩn <code>/etc/hosts</code>
+    </p>
+  </header>
+
+  <div class="grid">
+    <!-- Input Section -->
+    <div class="card">
+      <div class="card-header">📥 Input</div>
+      <textarea 
+        id="inputArea" 
+        placeholder="Paste DNS logs hoặc hosts entries vào đây...&#x0a;&#x0a;Hỗ trợ formats:&#x0a;• 10.16.34.18 <- 10.38.8.16 => confirmed=['domain.com']&#x0a;• 10.16.34.73 domain1;domain2;domain3&#x0a;• 10.16.34.100 domain1 domain2"
+      ></textarea>
+
+      <div class="controls">
+        <label for="fileInput" class="file-label">
+          📁 Chọn file
+        </label>
+        <input id="fileInput" type="file" accept=".txt,.log" />
+        
+        <button id="btnParse" class="btn">🔄 Xử lý</button>
+        <button id="btnClear" class="btn btn-secondary">🗑️ Xóa</button>
+      </div>
+
+      <div class="options">
+        <div class="option-row">
+          <input id="optPreferConfirmed" type="checkbox" class="checkbox" checked />
+          <label for="optPreferConfirmed" class="option-label">
+            Ưu tiên <code>confirmed=[...]</code> và <code>PTRs=[...]</code>
+          </label>
+        </div>
+        
+        <div class="option-row">
+          <input id="optGlobalDedupe" type="checkbox" class="checkbox" />
+          <label for="optGlobalDedupe" class="option-label">
+            Loại bỏ domain trùng lặp toàn cục
+          </label>
+        </div>
+        
+        <div class="option-row">
+          <input id="optSort" type="checkbox" class="checkbox" checked />
+          <label for="optSort" class="option-label">
+            Sắp xếp domains theo thứ tự A-Z
+          </label>
+        </div>
+
+        <div class="select-group">
+          <span class="select-label">Output style:</span>
+          <select id="selectStyle">
+            <option value="oneLine">IP + nhiều domain (1 dòng)</option>
+            <option value="onePerLine">Mỗi domain 1 dòng riêng</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="stats" id="stats">
+        <div class="stat-item">
+          <span>IPs:</span>
+          <span class="stat-value" id="statIp">0</span>
+        </div>
+        <div class="stat-item">
+          <span>Total entries:</span>
+          <span class="stat-value" id="statTotal">0</span>
+        </div>
+        <div class="stat-item">
+          <span>Unique domains:</span>
+          <span class="stat-value" id="statUnique">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Output Section -->
+    <div class="card">
+      <div class="card-header">📤 Output (Hosts Format)</div>
+      <div id="outputArea" class="output-area">
+        <div class="empty-state">Chưa có dữ liệu. Paste input và nhấn "Xử lý"</div>
+      </div>
+
+      <div class="actions">
+        <button id="btnCopy" class="btn">📋 Copy</button>
+        <button id="btnDownload" class="btn">💾 Tải xuống</button>
+        <button id="btnPreview" class="btn btn-secondary">👁️ Preview</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <strong>💡 Lưu ý:</strong> Công cụ tự động nhận diện các định dạng input 
+    (<code>;</code>, khoảng trắng, dấu phẩy). 
+    Output luôn theo chuẩn hosts file (IP + domains cách nhau bằng khoảng trắng).
+    <br>Kiểm tra kỹ trước khi ghi vào <code>/etc/hosts</code> hoặc <code>C:\Windows\System32\drivers\etc\hosts</code>
+  </footer>
+</div>
+
+<script>
+// ============================================
+// DNS → Hosts Mapper - Core Logic
+// ============================================
+
+function normalizeDomain(str){
+  return str
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\.+$/, '')
+    .toLowerCase();
+}
+
+function extractConfirmed(line){
+  const match = line.match(/confirmed=\[([^\]]*)\]/i);
+  if(!match) return null;
+  const content = match[1].trim();
+  if(!content) return [];
+  return content
+    .split(/[;,]/)
+    .map(d => normalizeDomain(d.replace(/['"]/g, '')))
+    .filter(Boolean);
+}
+
+function extractPTRs(line){
+  const match = line.match(/PTRs=\[([^\]]*)\]/i);
+  if(!match) return null;
+  const content = match[1].trim();
+  if(!content) return [];
+  return content
+    .split(/[;,]/)
+    .map(d => normalizeDomain(d.replace(/['"]/g, '')))
+    .filter(Boolean);
+}
+
+function parseLine(line, options){
+  line = line.trim();
+  if(!line || line.startsWith('#')) return null;
+
+  // Priority 1: confirmed/PTRs arrays (if enabled)
+  if(options.preferConfirmed){
+    const confirmed = extractConfirmed(line);
+    if(confirmed && confirmed.length){
+      const ipMatch = line.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+      if(ipMatch) return {ip: ipMatch[0], domains: confirmed};
+    }
+    
+    const ptrs = extractPTRs(line);
+    if(ptrs && ptrs.length){
+      const ipMatch = line.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+      if(ipMatch) return {ip: ipMatch[0], domains: ptrs};
+    }
+  }
+
+  // Priority 2: Standard format - IP followed by domains
+  const standardMatch = line.match(/^(\d{1,3}(?:\.\d{1,3}){3})\s+(.+)$/);
+  if(standardMatch){
+    const ip = standardMatch[1];
+    let domainsStr = standardMatch[2];
+    
+    // Remove noise (PTRs, confirmed markers, and everything after them)
+    domainsStr = domainsStr.replace(/\s*(PTRs|confirmed)=\[.*$/i, '');
+    
+    // Split by semicolon, comma, tab, or multiple spaces
+    const domains = domainsStr
+      .split(/[;,\t]+|\s{2,}/)
+      .map(d => d.trim())
+      .map(normalizeDomain)
+      .filter(Boolean);
+    
+    return {ip, domains};
+  }
+
+  // Priority 3: Log format with arrows (IP <- DNS =>)
+  const arrowMatch = line.match(/^(\d{1,3}(?:\.\d{1,3}){3}).*?=>\s*(.+?)(?:\s*;|$)/);
+  if(arrowMatch){
+    const ip = arrowMatch[1];
+    let domainsStr = arrowMatch[2].trim();
+    domainsStr = domainsStr.replace(/(PTRs|confirmed)=\[.*$/i, '');
+    
+    const domains = domainsStr
+      .split(/[;,\t]+|\s{2,}/)
+      .map(d => d.trim())
+      .map(normalizeDomain)
+      .filter(Boolean);
+    
+    if(domains.length) return {ip, domains};
+  }
+
+  // Priority 4: Fallback - try to extract any IP and domains
+  const ipMatch = line.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+  if(ipMatch){
+    const conf = extractConfirmed(line);
+    if(conf && conf.length) return {ip: ipMatch[0], domains: conf};
+    
+    const ptr = extractPTRs(line);
+    if(ptr && ptr.length) return {ip: ipMatch[0], domains: ptr};
+  }
+
+  return null;
+}
+
+function parseAll(text, options){
+  const ipMap = new Map();
+  const globalSeen = new Set();
+  const lines = text.split(/\r?\n/);
+
+  for(const rawLine of lines){
+    const parsed = parseLine(rawLine, options);
+    if(!parsed) continue;
+
+    const ip = parsed.ip || '0.0.0.0';
+    const domains = parsed.domains || [];
+
+    if(!ipMap.has(ip)) ipMap.set(ip, new Set());
+    const domainSet = ipMap.get(ip);
+
+    for(const domain of domains){
+      if(!domain) continue;
+      
+      if(options.globalDedupe){
+        if(globalSeen.has(domain)) continue;
+        globalSeen.add(domain);
+      }
+      
+      domainSet.add(domain);
+    }
+  }
+
+  // Convert to object with sorted arrays
+  const result = {};
+  for(const [ip, domainSet] of ipMap.entries()){
+    let domains = Array.from(domainSet).filter(Boolean);
+    if(options.sort){
+      domains.sort((a, b) => a.localeCompare(b));
+    }
+    result[ip] = domains;
+  }
+
+  return result;
+}
+
+function renderOutput(ipMap, style){
+  const lines = [];
+  
+  if(style === 'oneLine'){
+    for(const ip of Object.keys(ipMap)){
+      const domains = ipMap[ip];
+      if(domains.length === 0) continue;
+      lines.push(`${ip} ${domains.join(' ')}`);
+    }
+  } else {
+    for(const ip of Object.keys(ipMap)){
+      const domains = ipMap[ip];
+      for(const domain of domains){
+        lines.push(`${ip} ${domain}`);
+      }
+    }
+  }
+  
+  return lines.join('\n');
+}
+
+function analyzeData(ipMap){
+  let ipCount = 0;
+  let totalEntries = 0;
+  const uniqueDomains = new Set();
+
+  for(const ip of Object.keys(ipMap)){
+    ipCount++;
+    for(const domain of ipMap[ip]){
+      totalEntries++;
+      uniqueDomains.add(domain);
+    }
+  }
+
+  return {
+    ipCount,
+    totalEntries,
+    uniqueCount: uniqueDomains.size
+  };
+}
+
+// ============================================
+// UI Event Handlers
+// ============================================
+
+const inputArea = document.getElementById('inputArea');
+const fileInput = document.getElementById('fileInput');
+const btnParse = document.getElementById('btnParse');
+const btnClear = document.getElementById('btnClear');
+const btnCopy = document.getElementById('btnCopy');
+const btnDownload = document.getElementById('btnDownload');
+const btnPreview = document.getElementById('btnPreview');
+const outputArea = document.getElementById('outputArea');
+const optPreferConfirmed = document.getElementById('optPreferConfirmed');
+const optGlobalDedupe = document.getElementById('optGlobalDedupe');
+const optSort = document.getElementById('optSort');
+const selectStyle = document.getElementById('selectStyle');
+const statIp = document.getElementById('statIp');
+const statTotal = document.getElementById('statTotal');
+const statUnique = document.getElementById('statUnique');
+
+function processInput(){
+  const text = inputArea.value.trim();
+  
+  if(!text){
+    outputArea.innerHTML = '<div class="empty-state">Không có dữ liệu để xử lý</div>';
+    statIp.textContent = '0';
+    statTotal.textContent = '0';
+    statUnique.textContent = '0';
+    return;
+  }
+
+  const options = {
+    preferConfirmed: optPreferConfirmed.checked,
+    globalDedupe: optGlobalDedupe.checked,
+    sort: optSort.checked
+  };
+
+  const ipMap = parseAll(text, options);
+  const style = selectStyle.value;
+  const output = renderOutput(ipMap, style);
+  
+  if(output){
+    outputArea.textContent = output;
+  } else {
+    outputArea.innerHTML = '<div class="empty-state">Không parse được dữ liệu. Kiểm tra lại format.</div>';
+  }
+
+  const stats = analyzeData(ipMap);
+  statIp.textContent = stats.ipCount;
+  statTotal.textContent = stats.totalEntries;
+  statUnique.textContent = stats.uniqueCount;
+}
+
+btnParse.addEventListener('click', processInput);
+
+btnClear.addEventListener('click', () => {
+  inputArea.value = '';
+  outputArea.innerHTML = '<div class="empty-state">Đã xóa dữ liệu</div>';
+  statIp.textContent = '0';
+  statTotal.textContent = '0';
+  statUnique.textContent = '0';
+});
+
+fileInput.addEventListener('change', (event) => {
+  const file = event.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const content = e.target.result;
+    inputArea.value = inputArea.value ? inputArea.value + '\n' + content : content;
+    processInput();
+  };
+  reader.onerror = () => {
+    alert('❌ Không thể đọc file. Vui lòng thử lại.');
+  };
+  reader.readAsText(file);
+});
+
+btnCopy.addEventListener('click', () => {
+  const text = outputArea.textContent;
+  if(!text || text.includes('empty-state')){
+    alert('⚠️ Không có nội dung để copy');
+    return;
+  }
+
+  navigator.clipboard.writeText(text)
+    .then(() => alert('✅ Đã copy vào clipboard!'))
+    .catch(() => alert('❌ Không thể copy. Vui lòng copy thủ công.'));
+});
+
+btnDownload.addEventListener('click', () => {
+  const text = outputArea.textContent;
+  if(!text || text.includes('empty-state')){
+    alert('⚠️ Không có nội dung để tải xuống');
+    return;
+  }
+
+  const blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'hosts_' + Date.now() + '.txt';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+});
+
+btnPreview.addEventListener('click', () => {
+  const text = outputArea.textContent;
+  if(!text || text.includes('empty-state')){
+    alert('⚠️ Không có nội dung để preview');
+    return;
+  }
+
+  const win = window.open('', '_blank');
+  win.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Hosts Preview</title>
+      <style>
+        body{
+          background:#0a0e27;
+          color:#7ed39c;
+          font-family:'Fira Code','Courier New',monospace;
+          padding:20px;
+          margin:0;
+          font-size:13px;
+          line-height:1.6;
+        }
+        pre{
+          white-space:pre-wrap;
+          word-break:break-word;
+        }
+      </style>
+    </head>
+    <body>
+      <pre>${text}</pre>
+    </body>
+    </html>
+  `);
+  win.document.close();
+});
+
+// ============================================
+// Initialize with example data
+// ============================================
+
+const exampleData = `10.16.34.18 <- 10.38.8.16 => PTRs=['lync-webservices-pool02.fsoft.fpt.vn'] ;confirmed=['lync-webservices-pool02.fsoft.fpt.vn'] ;FCrDNS=OK
+10.16.34.73 lti-dev.fsoft.com.vn;test-onboarding.fsoft.com.vn;ez-dev.fsoft.com.vn
+10.16.34.100 fhn-svn01.fsoft.com.vn api.example.com`;
+
+if(!inputArea.value){
+  inputArea.value = exampleData;
+  processInput();
+}
+</script>
+</body>
+</html>
